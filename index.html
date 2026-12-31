@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION=2;
+window.APP_VERSION=3;
 window.SHELL=window.SHELL||2;
 (()=>{try{
   if(!(window.Capacitor?.isNativePlatform?.()||window.DESKTOP)||window.BOOTED)return;
@@ -62,6 +62,7 @@ a.btn[href^="https://t.me/"]{background:#1673b8;border-color:#1673b8}
 a.btn[href^="https://wa.me/"]::before,a.btn[href^="https://t.me/"]::before{content:"";flex:none;width:20px;height:20px;background:center/contain no-repeat;filter:brightness(0) invert(1)}
 a.btn[href^="https://wa.me/"]::before{background-image:url(whatsapp.svg)}
 a.btn[href^="https://t.me/"]::before{background-image:url(telegram.svg)}
+[hidden]{display:none!important}
 a.btn.dl{display:flex;align-items:center;justify-content:center;gap:8px}
 a.btn.dl img{width:24px;height:24px;max-height:24px;flex:none;object-fit:contain;margin:0;padding:0;border:0;border-radius:0}
 .ltr{direction:ltr;unicode-bidi:isolate;user-select:all}
@@ -387,7 +388,7 @@ const count=h("span",{style:"align-self:center;white-space:nowrap",dir:"ltr"});
 const canvas=h("canvas",{style:"display:block;background:#fff"});
 const view=h("div",{style:"overflow:auto;max-height:70vh;direction:ltr"},canvas);
 const b=(text,fn)=>h("button",{type:"button",textContent:text,onclick:fn});
-const bar=h("div",{className:"row",hidden:true},b("السابق",()=>go(page-1)),count,b("التالي",()=>go(page+1)),b("تكبير +",()=>{zoom=Math.min(4,zoom*1.25);draw()}),b("تصغير −",()=>{zoom=Math.max(.5,zoom/1.25);draw()}));
+const bar=h("div",{className:"row",hidden:true},b("السابق",()=>go(page-1)),count,b("التالي",()=>go(page+1)),b("تكبير +",()=>{zoom=Math.min(4,zoom*1.25);draw()}),b("تصغير −",()=>{zoom=Math.max(.5,zoom/1.25);draw()}),b("✕ إغلاق الملف",()=>clear()));
 async function draw(){
   if(!doc)return;
   const p=await doc.getPage(page), base=p.getViewport({scale:1}), css=(view.clientWidth||320)*zoom/base.width;
@@ -818,7 +819,7 @@ if(LOCAL.fs){
 
 <script>
 (()=>{
-const NOTES=["تنبيه التحديث وتنزيله من داخل البرنامج","قارئ ملفات PDF لأصحاب الحسابات","السكنر صار لأصحاب الحسابات","حسابات للموظفين","وقت الطبع والختم الإلكتروني على الفاتورة"];
+const NOTES=["زر «إغلاق الملف» بقارئ PDF"];
 const URL_="https://moustafaaldoncr7-rgb.github.io/albasmalah-web/index.html";
 const APK="https://github.com/moustafaaldoncr7-rgb/albasmalah-web/releases/latest/download/";
 const app_=!!(window.Capacitor?.isNativePlatform?.()||window.DESKTOP);
