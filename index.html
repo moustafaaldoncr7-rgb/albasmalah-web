@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION=8;
+window.APP_VERSION=9;
 window.SHELL=window.SHELL||2;
 (()=>{try{
   if(!(window.Capacitor?.isNativePlatform?.()||window.DESKTOP)||window.BOOTED)return;
@@ -59,6 +59,9 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visib
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .card img{width:100%;max-height:240px;object-fit:cover;border-radius:8px}
 .price{color:var(--mark);font-weight:800}
+.pw input,#ap,#spw,input[type=password]{direction:ltr;text-align:right;unicode-bidi:plaintext}
+.pw input::placeholder,#ap::placeholder,#spw::placeholder{direction:rtl;text-align:right}
+.find{display:flex;gap:8px;align-items:center}.find input{flex:1;min-width:0;background:var(--card);padding:10px 12px;border-radius:10px}
 /* كل أزرار البطاقات بقياس واحد */
 .card button:not(.eye),.card .btn,#app>button{min-height:42px;padding:4px 8px;font-size:.85rem;line-height:1.5;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center}
 .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -696,7 +699,22 @@ function locked(){
     clearTimeout(timer);if(!b.classList.contains("on"))b.click();lift()});
   for(const n of ["pointerup","pointercancel"])document.addEventListener(n,stop);
 }
+let sq="", sqTab="";
+/* توحيد الكتابة حتى يلكى البحث: أ إ آ = ا ، ة = ه ، ى = ي ، والأرقام العربية */
+const plain=t=>String(t??"").toLowerCase().replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).trim();
+function searchList(){
+  if(sqTab!==tab){sq="";sqTab=tab}
+  const list=data[tab], cards=list.map(itemCard), none=el("div",{className:"card muted",textContent:"ماكو نتيجة لهذا البحث."});
+  const filter=()=>{const words=plain(sq).split(/\s+/).filter(Boolean);let n=0;
+    list.forEach((x,i)=>{const text=plain([x.title,x.body,x.price].join(" "));cards[i].hidden=!words.every(w=>text.includes(w));if(!cards[i].hidden)n++});
+    none.hidden=!!n};
+  const input=el("input",{id:"find",type:"search",value:sq,placeholder:"🔍 ابحث في "+NAMES[tab][1],ariaLabel:"بحث في "+NAMES[tab][1],autocomplete:"off",oninput:()=>{sq=input.value;filter()}});
+  filter();
+  app.append(el("div",{className:"find"},input,el("span",{className:"new",textContent:"جديد"})),...cards,none);
+}
 function render(){
+  const typing=document.activeElement?.id==="find";
+  if(typing)queueMicrotask(()=>{const f=document.getElementById("find");if(f){f.focus();try{f.setSelectionRange(f.value.length,f.value.length)}catch(e){}}});
   const tabs=[["products","المنتجات"],["services","الخدمات"],["news","التقديمات"],["scan","الأدوات"],["contact","تواصل"]];
   tabs.push(["account","حسابي"]); if(admin) tabs.push(["office","الإدارة"]);
   app.replaceChildren(
@@ -717,7 +735,7 @@ function render(){
   }
   if(tab==="products"&&!LOCAL.native&&!window.DESKTOP) app.append(downloadCard());
   if(admin) app.append(edit?formCard():btn("+ إضافة "+NAMES[tab][0],()=>{edit={};img="";msg="";render()},"main"));
-  app.append(...data[tab].map(itemCard));
+  if(data[tab].length) searchList();
   if(!data[tab].length) app.append(el("div",{className:"card muted",textContent:"لا يوجد شيء هنا حالياً."}));
 }
 const APPS=[["تنزيل نسخة الأندرويد","app-debug.apk","data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NDAgNTEyIj48IS0tISBGb250IEF3ZXNvbWUgRnJlZSA3LjMuMSBieSBAZm9udGF3ZXNvbWUgLSBodHRwczovL2ZvbnRhd2Vzb21lLmNvbSBMaWNlbnNlIC0gaHR0cHM6Ly9mb250YXdlc29tZS5jb20vbGljZW5zZS9mcmVlIChJY29uczogQ0MgQlkgNC4wLCBGb250czogU0lMIE9GTCAxLjEsIENvZGU6IE1JVCBMaWNlbnNlKSBDb3B5cmlnaHQgMjAyNiBGb250aWNvbnMsIEluYy4gLS0+PHBhdGggZmlsbD0iIzNkZGM4NCIgZD0iTTEzMS4yIDYxLjljNS4zLS41IDEwLjYgLjYgMTUuMyAzczguNiA2LjIgMTEuMyAxMC44YzE3IDI5LjUgMzQuMiA1OC45IDUxLjIgODguNCAzLjUtMS40IDctMi43IDEwLjUtMy45IDMxLjMtMTAuOSA2NC4yLTE2LjYgOTcuNC0xNi45IDEgMCAyLjEgMCAzLjIgMCAzOC4xIDAgNzYuMiA3IDExMS42IDIxLjFMNDgzIDc1LjdjMS44LTMuMiA0LjMtNiA3LjItOC4yczYuMi0zLjkgOS44LTQuOGMzLjEtLjggNi40LTEuMSA5LjYtLjggNC4yIC40IDguMyAxLjcgMTEuOSAzLjggNCAyLjQgNy4zIDUuNyA5LjcgOS43IDIgMy40IDMuMyA3LjIgMy44IDExLjJzLjEgOC0xLjIgMTEuN2MtLjYgMS45LTEuNCAzLjctMi40IDUuNWwtNDkuNyA4NS44YzE5LjUgMTIuMiAzNy42IDI2LjUgNTMuOSA0Mi44IDEyLjMgMTIuMiAyMy41IDI1LjQgMzMuNSAzOS41IDguMiAxMS41IDE1LjYgMjMuNiAyMi4yIDM2LjIgMTcuNSAzMy42IDI4LjYgNzAuNSAzMi43IDEwOC4xbC02MDggMGM0LjEtMzcuNyAxNS4yLTc0LjUgMzIuNy0xMDguMSAxNC41LTI3LjkgMzMuNC01My41IDU1LjctNzUuNyAxNi41LTE2LjQgMzQuNy0zMC45IDU0LjUtNDMuMWwtNDkuNS04NS40Yy0zLjctNi40LTQuNy0xNC4xLTIuOC0yMS4yIDEuOS03LjEgNi40LTEzLjEgMTIuNy0xNi44IDMuNi0yLjIgNy43LTMuNSAxMS45LTMuOHptNjcuMyAyMTUuOGMtMTIuMi04LjEtMzAuMS0yLjUtNDAuMSAxMi41cy04LjIgMzMuOCAzLjkgNDEuOSAzMC4xIDIuNSA0MC4xLTEyLjUgOC4yLTMzLjgtMy45LTQxLjl6bTI4My42IDEyLjVjLTEwLTE1LTI3LjktMjAuNi00MC4xLTEyLjVzLTEzLjkgMjYuOS0zLjkgNDEuOWMxMCAxNSAyNy45IDIwLjYgNDAuMSAxMi41czEzLjktMjYuOSAzLjktNDEuOXoiLz48L3N2Zz4="],["تنزيل نسخة الويندوز","Albasmalah-Setup.exe","data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NDggNTEyIj48IS0tISBGb250IEF3ZXNvbWUgRnJlZSA3LjMuMSBieSBAZm9udGF3ZXNvbWUgLSBodHRwczovL2ZvbnRhd2Vzb21lLmNvbSBMaWNlbnNlIC0gaHR0cHM6Ly9mb250YXdlc29tZS5jb20vbGljZW5zZS9mcmVlIChJY29uczogQ0MgQlkgNC4wLCBGb250czogU0lMIE9GTCAxLjEsIENvZGU6IE1JVCBMaWNlbnNlKSBDb3B5cmlnaHQgMjAyNiBGb250aWNvbnMsIEluYy4gLS0+PHBhdGggZmlsbD0iIzAwNzhkNCIgZD0iTTAgOTMuN2wxODMuNi0yNS4zIDAgMTc3LjQtMTgzLjYgMCAwLTE1Mi4xek0wIDQxOC4zbDE4My42IDI1LjMgMC0xNzUuMi0xODMuNiAwIDAgMTQ5Ljl6bTIwMy44IDI4bDI0NC4yIDMzLjcgMC0yMTEuNi0yNDQuMiAwIDAgMTc3Ljl6bTAtMzgwLjZsMCAxODAuMSAyNDQuMiAwIDAtMjEzLjgtMjQ0LjIgMzMuN3oiLz48L3N2Zz4="]];
@@ -798,7 +816,7 @@ function accountBox(c){
     if(pass.length<6){msg="الرمز قصير.";render();return}
     busy=true;msg="جارٍ إنشاء الحساب…";render();
     try{const uid=await LOCAL.createAccount(EMAIL(c.phone),pass);await db.doc("users/"+uid).set({cid:c.id});await db.doc("customers/"+c.id).update({uid});
-      msg="تم. اسم الدخول: "+c.phone+" والرمز: "+pass}
+      msg="تم. اسم الدخول: "+c.phone+" والرمز: \u2066"+pass+"\u2069"}
     catch(e){msg=e.code==="auth/email-already-in-use"?"هذا الرقم له حساب سابق. احذفه من Firebase ثم أعد المحاولة.":"تعذر إنشاء الحساب. تأكد من الإنترنت."}
     busy=false;render()},"main"));
 }
@@ -845,7 +863,7 @@ function staffCard(){
       if(!name||intl(phone).length<12||pass.length<6){msg="اكتب الاسم ورقم هاتف صحيح ورمز من 6 على الأقل.";render();scrollTo(0,0);return}
       busy=true;msg="جارٍ إنشاء الحساب…";render();
       try{const uid=await LOCAL.createAccount(EMAIL(phone),pass);await db.doc("staff/"+uid).set({name,phone,active:true});
-        staffDraft={};msg="تم. اسم الدخول: "+phone+" والرمز: "+pass}
+        staffDraft={};msg="تم. اسم الدخول: "+phone+" والرمز: \u2066"+pass+"\u2069"}
       catch(e){msg=e.code==="auth/email-already-in-use"?"هذا الرقم له حساب سابق (زبون أو موظف).":"تعذر إنشاء الحساب. تأكد من الإنترنت ومن قواعد الحماية."}
       busy=false;render();scrollTo(0,0)},"main"),
     ...staffList.map(x=>el("div",{className:"row"},el("span",{textContent:x.name+" — "+x.phone+(x.active?"":" (موقوف)")}),
@@ -1023,7 +1041,7 @@ if(LOCAL.fs){
 
 <script>
 (()=>{
-const NOTES=["مسافة بين شعار المكتب واسمه"];
+const NOTES=["مربع بحث في المنتجات والخدمات والتقديمات","إصلاح كتابة الرمز الذي بيه حروف إنكليزية ورموز","مسافة بين شعار المكتب واسمه"];
 const URL_="https://moustafaaldoncr7-rgb.github.io/albasmalah-web/index.html";
 const APK="https://github.com/moustafaaldoncr7-rgb/albasmalah-web/releases/latest/download/";
 const app_=!!(window.Capacitor?.isNativePlatform?.()||window.DESKTOP);
