@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION=12;
+window.APP_VERSION=13;
 window.SHELL=window.SHELL||2;
 (()=>{try{
   if(!(window.Capacitor?.isNativePlatform?.()||window.DESKTOP)||window.BOOTED)return;
@@ -47,7 +47,8 @@ p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){.strip{animation:none}}
 .new{display:inline-block;margin-inline-start:6px;padding:0 6px;border-radius:20px;background:#d6246e;color:#fff;font-size:.62rem;font-weight:700;vertical-align:middle;line-height:1.7}
 nav{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-nav button svg,nav button span{transition:transform .15s}
+nav button{transition:transform .2s cubic-bezier(.32,1.7,.5,1),background-color .18s,color .18s,border-radius .18s,box-shadow .18s}
+nav button span{transition:font-size .2s}
 nav button.on.lift{position:relative;z-index:2;transform:translateY(-46px) scale(1.5);background:var(--accent);color:var(--on);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}
 nav button.on.lift span{white-space:nowrap;font-size:.74rem}
 nav{position:fixed;inset:auto 0 0 0;z-index:5;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
@@ -700,10 +701,22 @@ function slideTo(b){
     {duration:340,delay:Math.min(i,4)*45,fill:"backwards",easing:"cubic-bezier(.2,.9,.3,1.1)"}));
 }
 // ضغط مستمر على قسم ثم سحب الإصبع إلى قسم آخر، والقسم الحالي يتكبر فوق الإصبع
-{ let down=false, held=false, start=null, timer=0, x0=0;
+{ let down=false, held=false, start=null, timer=0, x0=0, hovered=null, actx=null;
+  /* نقرة خفيفة + اهتزاز كل ما يعبر الإصبع فوق قسم جديد */
+  function tick(){
+    try{navigator.vibrate?.(12)}catch(e){}
+    try{
+      actx??=new (window.AudioContext||window.webkitAudioContext)();
+      if(actx.state==="suspended")actx.resume();
+      const t=actx.currentTime, o=actx.createOscillator(), g=actx.createGain();
+      o.type="sine";o.frequency.setValueAtTime(660,t);o.frequency.exponentialRampToValueAtTime(880,t+.05);
+      g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);
+      o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.1);
+    }catch(e){}
+  }
   const lift=()=>{held=true;document.querySelector("nav button.on")?.classList.add("lift")};
-  const stop=()=>{down=held=false;clearTimeout(timer);document.querySelector("nav button.on.lift")?.classList.remove("lift")};
-  document.addEventListener("pointerdown",e=>{const b=e.target.closest?.("nav button[data-tab]");if(!b)return;down=true;start=b.dataset.tab;x0=e.clientX;
+  const stop=()=>{down=held=false;hovered=null;clearTimeout(timer);document.querySelector("nav button.on.lift")?.classList.remove("lift")};
+  document.addEventListener("pointerdown",e=>{const b=e.target.closest?.("nav button[data-tab]");if(!b)return;down=true;start=hovered=b.dataset.tab;x0=e.clientX;
     try{b.releasePointerCapture(e.pointerId)}catch(x){}
     timer=setTimeout(()=>{const t=document.querySelector('nav button[data-tab="'+start+'"]');if(t&&!t.classList.contains("on"))slideTo(t);lift()},280)});
   document.addEventListener("pointermove",e=>{if(!down)return;if(!e.buttons){stop();return}
@@ -711,6 +724,7 @@ function slideTo(b){
     /* نختار حسب موضع الإصبع أفقياً، حتى ما يأثر الزر المكبر */
     const left=nav.getBoundingClientRect().left;
     const b=[...nav.querySelectorAll("button[data-tab]")].find(b=>e.clientX>=left+b.offsetLeft&&e.clientX<left+b.offsetLeft+b.offsetWidth);
+    if(b&&b.dataset.tab!==hovered){hovered=b.dataset.tab;tick()}
     if(!b||(!held&&b.dataset.tab===start&&Math.abs(e.clientX-x0)<12))return;
     clearTimeout(timer);if(!b.classList.contains("on"))slideTo(b);lift()});
   for(const n of ["pointerup","pointercancel"])document.addEventListener(n,stop);
@@ -1152,7 +1166,7 @@ if(LOCAL.fs){
 
 <script>
 (()=>{
-const NOTES=["معلومات التواصل والعنوان صارت داخل قائمة «الإعدادات»","الإعدادات: تسجيل الدخول، الوضع النهاري والليلي، والملاحظات","تنبيه بكل منتج أو خدمة أو تقديم جديد","حركة عند التنقل بالسحب"];
+const NOTES=["نقرة صوت واهتزاز كل ما يعبر إصبعك فوق قسم عند السحب، وشعار القسم يتحرك بنفس لحظة السحب"];
 const URL_="https://moustafaaldoncr7-rgb.github.io/albasmalah-web/index.html";
 const APK="https://github.com/moustafaaldoncr7-rgb/albasmalah-web/releases/latest/download/";
 const app_=!!(window.Capacitor?.isNativePlatform?.()||window.DESKTOP);
