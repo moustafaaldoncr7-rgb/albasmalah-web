@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION=9;
+window.APP_VERSION=10;
 window.SHELL=window.SHELL||2;
 (()=>{try{
   if(!(window.Capacitor?.isNativePlatform?.()||window.DESKTOP)||window.BOOTED)return;
@@ -59,6 +59,12 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visib
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .card img{width:100%;max-height:240px;object-fit:cover;border-radius:8px}
 .price{color:var(--mark);font-weight:800}
+html,body{overflow-x:clip}
+.notice{border-color:var(--mark);border-width:2px;animation:notice-in .5s ease-out}
+.notice b{color:var(--mark)}
+@keyframes notice-in{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+nav button.dot{position:relative}
+nav button.dot:after{content:"";position:absolute;top:2px;inset-inline-end:22%;width:10px;height:10px;border-radius:50%;background:#e0245e}
 .pw input,#ap,#spw,input[type=password]{direction:ltr;text-align:right;unicode-bidi:plaintext}
 .pw input::placeholder,#ap::placeholder,#spw::placeholder{direction:rtl;text-align:right}
 .find{display:flex;gap:8px;align-items:center}.find input{flex:1;min-width:0;background:var(--card);padding:10px 12px;border-radius:10px}
@@ -683,20 +689,30 @@ function locked(){
     !user&&btn("دخول إلى حسابي",()=>{tab="account";msg="";render()},"main"),
     link("طلب حساب عبر واتساب",wa("السلام عليكم، أريد حساب بالبرنامج")));
 }
+// حركة انتقال المحتوى عند السحب: يدخل من جهة القسم الجديد
+function slideTo(b){
+  const order=()=>[...document.querySelectorAll("nav button[data-tab]")].map(x=>x.dataset.tab);
+  const dir=order().indexOf(b.dataset.tab)>order().indexOf(tab)?-1:1;
+  b.click();
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  [...app.children].filter(c=>!c.matches("header,.strip,nav")).forEach((c,i)=>c.animate?.(
+    [{opacity:0,transform:"translateX("+dir*70+"px) scale(.96)"},{opacity:1,transform:"none"}],
+    {duration:340,delay:Math.min(i,4)*45,fill:"backwards",easing:"cubic-bezier(.2,.9,.3,1.1)"}));
+}
 // ضغط مستمر على قسم ثم سحب الإصبع إلى قسم آخر، والقسم الحالي يتكبر فوق الإصبع
 { let down=false, held=false, start=null, timer=0, x0=0;
   const lift=()=>{held=true;document.querySelector("nav button.on")?.classList.add("lift")};
   const stop=()=>{down=held=false;clearTimeout(timer);document.querySelector("nav button.on.lift")?.classList.remove("lift")};
   document.addEventListener("pointerdown",e=>{const b=e.target.closest?.("nav button[data-tab]");if(!b)return;down=true;start=b.dataset.tab;x0=e.clientX;
     try{b.releasePointerCapture(e.pointerId)}catch(x){}
-    timer=setTimeout(()=>{const t=document.querySelector('nav button[data-tab="'+start+'"]');if(t&&!t.classList.contains("on"))t.click();lift()},280)});
+    timer=setTimeout(()=>{const t=document.querySelector('nav button[data-tab="'+start+'"]');if(t&&!t.classList.contains("on"))slideTo(t);lift()},280)});
   document.addEventListener("pointermove",e=>{if(!down)return;if(!e.buttons){stop();return}
     const nav=document.querySelector("nav");if(!nav||e.clientY<nav.getBoundingClientRect().top-90)return;
     /* نختار حسب موضع الإصبع أفقياً، حتى ما يأثر الزر المكبر */
     const left=nav.getBoundingClientRect().left;
     const b=[...nav.querySelectorAll("button[data-tab]")].find(b=>e.clientX>=left+b.offsetLeft&&e.clientX<left+b.offsetLeft+b.offsetWidth);
     if(!b||(!held&&b.dataset.tab===start&&Math.abs(e.clientX-x0)<12))return;
-    clearTimeout(timer);if(!b.classList.contains("on"))b.click();lift()});
+    clearTimeout(timer);if(!b.classList.contains("on"))slideTo(b);lift()});
   for(const n of ["pointerup","pointercancel"])document.addEventListener(n,stop);
 }
 let sq="", sqTab="";
@@ -713,15 +729,19 @@ function searchList(){
   app.append(el("div",{className:"find"},input,el("span",{className:"new",textContent:"جديد"})),...cards,none);
 }
 function render(){
-  const typing=document.activeElement?.id==="find";
-  if(typing)queueMicrotask(()=>{const f=document.getElementById("find");if(f){f.focus();try{f.setSelectionRange(f.value.length,f.value.length)}catch(e){}}});
+  const typing=document.activeElement?.id;
+  if(["find","fbtext","pwold","pwnew","pwnew2"].includes(typing))queueMicrotask(()=>{const f=document.getElementById(typing);if(f){f.focus();try{f.setSelectionRange(f.value.length,f.value.length)}catch(e){}}});
   const tabs=[["products","المنتجات"],["services","الخدمات"],["news","التقديمات"],["scan","الأدوات"],["contact","تواصل"]];
   tabs.push(["account","حسابي"]); if(admin) tabs.push(["office","الإدارة"]);
   app.replaceChildren(
     el("header",{style:"display:flex;align-items:center;justify-content:space-between;gap:24px"},el("div",{},el("h1",{textContent:"مكتب البسملة"}),el("div",{className:"muted",textContent:"لخدمات الطباعة والاستنساخ"})),el("img",{src:LOGO,alt:"Albasmalah",width:64,height:64,style:"border-radius:13px;background:#fff;flex:none"})),
     el("div",{className:"strip"}),
-    el("nav",{ariaLabel:"القوائم"},...tabs.map(([k,n])=>{const x=btn("",()=>{tab=k;view={s:"list"};edit=null;armed=null;img="";msg="";render();scrollTo(0,0)},tab===k?"on":"");x.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+ICONS[k]+'"/></svg>';x.append(el("span",{textContent:n}));x.dataset.tab=k;return x})),
+    el("nav",{ariaLabel:"القوائم"},...tabs.map(([k,n])=>{const x=btn("",()=>{tab=k;clearNotices(k);view={s:"list"};edit=null;armed=null;img="";msg="";render();scrollTo(0,0)},tab===k?"on":"");x.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+ICONS[k]+'"/></svg>';x.append(el("span",{textContent:n}));x.dataset.tab=k;return x})),
     msg&&el("div",{className:"muted",role:"status",textContent:msg}));
+  if(!admin){
+    if(notices.length)app.append(noticeCard());
+    for(const n of notices)app.querySelector('nav button[data-tab="'+n.tab+'"]')?.classList.add("dot");
+  }
   if(tab==="scan"){if(admin||me)app.append(window.SCANNER.root,window.SHRINK.root,window.READER.root);else app.append(locked());return}
   if(tab==="office"&&admin){office();return}
   if(tab==="account"){account();return}
@@ -784,7 +804,103 @@ function withEye(input){
   }},pic);
   return el("div",{className:"pw"},input,b);
 }
+let setOpen=false, feedback=[], draft={};
+const theme=v=>{const r=document.documentElement;if(v)r.dataset.theme=v;else delete r.dataset.theme};
+try{theme(localStorage.getItem("theme")||"")}catch(e){}
+const typed=(tag,id,ph,extra={})=>el(tag,{id,placeholder:ph,ariaLabel:ph,value:draft[id]||"",oninput:e=>draft[id]=e.target.value,...extra});
+{ const seen=()=>{try{return JSON.parse(localStorage.getItem("nw")||"[]")}catch(e){return []}};
+  const key=t=>{const p=t.parentElement;return (p.textContent.replace(/جديد|[0-9()]/g,"").split("—")[0].trim())||p.className};
+  const clean=()=>{const done=seen();document.querySelectorAll("span.new").forEach(t=>{if(done.includes(key(t)))t.remove()})};
+  new MutationObserver(clean).observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener("click",e=>{
+    const t=e.target.closest?.("button")?.querySelector("span.new")||e.target.closest?.(".card,.find")?.querySelector(":scope>span.new,:scope>h3>span.new");
+    if(!t)return;const k=key(t),done=seen();if(!done.includes(k))pref("nw",JSON.stringify([...done,k]));setTimeout(clean);
+  },true);
+}
+const newTag=()=>el("span",{className:"new",textContent:"جديد"});
+async function changePassword(){
+  const old=(draft.pwold||"").trim(), a=(draft.pwnew||"").trim(), b=(draft.pwnew2||"").trim();
+  const say=t=>{msg=t;busy=false;render();scrollTo(0,0)};
+  if(!old||!a)return say("اكتب الرمز الحالي والرمز الجديد.");
+  if(a.length<6)return say("الرمز الجديد قصير، لازم 6 على الأقل.");
+  if(a!==b)return say("الرمز الجديد وتأكيده ما متطابقين.");
+  busy=true;msg="جارٍ تغيير الرمز…";render();
+  try{const u=LOCAL.auth.currentUser;
+    await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,old));
+    await u.updatePassword(a);draft={};say("تم تغيير الرمز السري.");
+  }catch(e){say(["auth/wrong-password","auth/invalid-credential","auth/invalid-login-credentials"].includes(e?.code)?"الرمز الحالي غير صحيح.":"ما تغير الرمز. تأكد من الإنترنت وجرّب مرة ثانية.")}
+}
+function settingsCards(){
+  const head=btn("",()=>{setOpen=!setOpen;msg="";render()},setOpen?"on":"");
+  head.append("⚙️ إعدادات البرنامج",newTag());
+  const out=[card(head)];
+  if(!setOpen)return out;
+  const now=pref("theme")||"";
+  out.push(card(el("h3",{textContent:"المظهر"}),el("div",{className:"row"},...[["","حسب الموبايل"],["light","☀️ نهاري"],["dark","🌙 ليلي"]].map(([v,n])=>btn(n,()=>{pref("theme",v);theme(v);render()},now===v?"on":"")))));
+  if(user){
+    const p=(id,ph)=>withEye(typed("input",id,ph,{type:"password",autocomplete:"off"}));
+    const form=el("form",{},el("h3",{textContent:"تغيير كلمة المرور"}),p("pwold","الرمز الحالي"),p("pwnew","الرمز الجديد (6 على الأقل)"),p("pwnew2","أعد كتابة الرمز الجديد"),el("button",{className:"main",textContent:"تغيير الرمز",disabled:busy}));
+    form.onsubmit=e=>{e.preventDefault();changePassword()};
+    out.push(card(form));
+  }
+  if(window.Notification&&!admin){const p=Notification.permission;
+    out.push(card(el("h3",{textContent:"الإشعارات"}),el("p",{className:"muted",textContent:p==="granted"?"إشعارات الجهاز مفعّلة، وتوصل والبرنامج مفتوح.":p==="denied"?"الإشعارات ممنوعة من إعدادات الجهاز.":"تنبيه على الجهاز عند النشر الجديد والبرنامج مفتوح."}),
+      p==="default"&&btn("تفعيل الإشعارات",async()=>{await Notification.requestPermission();render()},"main")));}
+  out.push(card(el("h3",{textContent:"حول البرنامج"}),
+    el("p",{textContent:"برنامج مكتب البسملة لخدمات الطباعة والاستنساخ: منتجات وخدمات المكتب، أخبار التقديمات، أدوات السكنر وقراءة الملفات، ومتابعة حسابك."}),
+    el("p",{},"الإصدار: "+APP_VERSION),el("p",{},"العنوان: "+data.info.address),
+    el("p",{},"للتواصل: ",el("span",{className:"ltr",textContent:"+"+WA}))));
+  return out;
+}
+/* ملاحظات الزبون: تنكتب من حساب الزبون، ويقراها المدير فقط */
+function noteCard(){
+  const box=typed("textarea","fbtext","اكتب ملاحظتك عن البرنامج أو نصيحة لصاحب المكتب…",{rows:4,maxLength:1000});
+  return card(el("h3",{},"ملاحظاتك تهمنا",newTag()),el("p",{className:"muted",textContent:"توصل لصاحب المكتب فقط."}),box,
+    btn("إرسال",async()=>{
+      const text=(draft.fbtext||"").trim();if(!text){msg="اكتب الملاحظة أولاً.";render();scrollTo(0,0);return}
+      busy=true;msg="جارٍ الإرسال…";render();
+      try{const send=LOCAL.fs.collection("feedback").doc().set({uid:user.uid,cid:myId,name:me.name||"",phone:me.phone||"",text,at:Date.now()});
+        const late=await Promise.race([send.then(()=>false),new Promise(r=>setTimeout(()=>r(true),12000))]);
+        draft.fbtext="";msg=late?"راح تنرسل من يرجع الإنترنت. لا تسوي خروج من حسابك.":"وصلت ملاحظتك، شكراً إلك 🌹"}
+      catch(e){msg="ما انرسلت. تأكد من الإنترنت وجرّب مرة ثانية."}
+      busy=false;render();scrollTo(0,0)},"main"));
+}
+function feedbackCard(){
+  const list=[...feedback].sort((a,b)=>b.at-a.at), seen=+pref("fbseen")||0, fresh=list.filter(x=>x.at>seen).length;
+  const head=btn("",()=>{draft.fbopen=!draft.fbopen;if(draft.fbopen){draft.fbseen=seen;pref("fbseen",String(list[0]?.at||0))}render()},draft.fbopen?"on":"");
+  head.append("💬 ملاحظات الزبائن ("+list.length+")"+(fresh&&!draft.fbopen?" — "+fresh+" غير مقروءة":""),newTag());
+  if(!draft.fbopen)return card(head);
+  return card(head,...list.map(x=>{const c=customers.find(k=>k.id===x.cid);
+    return el("div",{className:"card"},el("b",{textContent:(c?.name||x.name)+(x.at>draft.fbseen?" •":"")}),
+      el("span",{className:"muted"},el("span",{className:"ltr",textContent:c?.phone||x.phone}),"  "+new Date(x.at).toLocaleDateString("ar-IQ")),el("p",{textContent:x.text}))}),
+    !list.length&&el("p",{className:"muted",textContent:"لا توجد ملاحظات بعد."}));
+}
+/* تنبيه الزبائن بكل منتج أو خدمة أو تقديم جديد، أو عند رجوعه متوفراً */
+const LABEL={products:"منتج",services:"خدمة",news:"تقديم"};
+const stored=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+let notices=stored("notices",[]);
+const saveNotices=()=>pref("notices",JSON.stringify(notices));
+function checkNews(){
+  const old=stored("known",null), now={}, found=[];
+  for(const t of ["products","services","news"])for(const x of data[t]||[]){
+    const id=t+":"+(x.id||x.title); now[id]=x.off?1:0;
+    if(old&&!x.off&&old[id]!==0)found.push({id,tab:t,title:x.title,text:old[id]===1?(t==="news"?"انفتح التقديم":"صار متوفر"):(LABEL[t]+" جديد")});
+  }
+  pref("known",JSON.stringify(now));
+  notices=[...found,...notices.filter(n=>now[n.id]===0&&!found.some(f=>f.id===n.id))].slice(0,10);saveNotices();
+  if(found.length&&!admin&&window.Notification?.permission==="granted")try{new Notification("مكتب البسملة",{body:found.map(f=>f.text+": "+f.title).join("\n"),icon:LOGO})}catch(e){}
+}
+const clearNotices=t=>{notices=t?notices.filter(n=>n.tab!==t):[];saveNotices()};
+function noticeCard(){
+  return el("div",{className:"card notice",role:"status"},el("h3",{textContent:"🔔 الجديد بالمكتب"}),
+    ...notices.slice(0,4).map(n=>el("p",{},el("b",{textContent:n.text+": "}),n.title)),
+    el("div",{className:"row"},btn("عرض",()=>{const t=notices[0].tab;clearNotices(t);tab=t;view={s:"list"};edit=null;msg="";sq="";render();scrollTo(0,0)},"main"),btn("تم",()=>{clearNotices();render()})));
+}
 function account(){
+  accountBody();
+  app.append(...settingsCards());
+}
+function accountBody(){
   if(!LOCAL.auth){app.append(card(el("p",{textContent:"الحسابات غير مفعّلة بعد."})));return}
   if(!user){
     const u=field("lu","رقم الهاتف","",{autocomplete:"username"}), p=field("lp","الرمز السري","",{type:"password"});
@@ -805,7 +921,7 @@ function account(){
   }
   app.append(card(el("h3",{textContent:me.name}),el("span",{className:"price",textContent:"المبلغ المطلوب: "+money(total)}),help),
     card(el("h3",{textContent:"فواتيري"}),...[...mine].sort((a,b)=>b.no-a.no).map(i=>btn("قائمة "+i.no+" — "+i.date+" — "+kind(i)+" — "+money(i.total)+(rest(i)>0?" (باقي "+money(rest(i))+")":""),()=>{openInv=i.id;render();scrollTo(0,0)})),
-      !mine.length&&el("p",{className:"muted",textContent:"لا توجد فواتير."})),out);
+      !mine.length&&el("p",{className:"muted",textContent:"لا توجد فواتير."})),noteCard(),out);
 }
 function accountBox(c){
   if(c.uid)return card(el("p",{textContent:"لهذا الزبون حساب. يدخل برقم هاتفه."}),btn(armed==="acc"?"اضغط للتأكيد":"إيقاف الحساب",()=>{if(armed!=="acc"){armed="acc";render();return}armed=null;write(async()=>{await db.doc("users/"+c.uid).delete();await db.doc("customers/"+c.id).update({uid:""})})}));
@@ -821,13 +937,13 @@ function accountBox(c){
     busy=false;render()},"main"));
 }
 function signedIn(u){
-  unsubs.forEach(f=>f());unsubs=[];user=u;admin=boss=false;me=mine=customers=invoices=null;staffList=[];openInv=null;dbErr="";db=null;view={s:"list"};
+  unsubs.forEach(f=>f());unsubs=[];user=u;admin=boss=false;me=mine=customers=invoices=null;staffList=[];feedback=[];draft={};openInv=null;dbErr="";db=null;view={s:"list"};
   if(!u){window.READER.clear();if(tab==="office")tab="account";render();return}
   let why="";
   const fail=x=>{dbErr="تعذر تحميل الحساب. راسل المكتب.\n"+u.email+"\n"+why+" | "+(x?.code||"no-account");if(tab==="account"||tab==="scan")render()};
   const asAdmin=isBoss=>{if(user!==u)return;admin=true;boss=isBoss;db=LOCAL.fs;listen();render()};
   const customer=async()=>{
-    try{const id=(await LOCAL.fs.doc("users/"+u.uid).get()).data().cid;
+    try{const id=(await LOCAL.fs.doc("users/"+u.uid).get()).data().cid;myId=id;
       if(user!==u)return;
       const paint=()=>{if(tab==="account"||(tab==="scan"&&!window.READER.root.isConnected))render()};
       unsubs.push(LOCAL.fs.doc("customers/"+id).onSnapshot(d=>{me=d.data();paint()},fail),
@@ -884,6 +1000,7 @@ function office(){
   const fill=()=>list.replaceChildren(...customers.filter(x=>(x.name+" "+x.phone).includes(q)).map(x=>btn(x.name+" — "+(debt(x.id)>0?"مطلوب "+money(debt(x.id)):"لا يوجد دين"),()=>go({s:"customer",cid:x.id}))));
   const search=field("cs","ابحث باسم أو رقم",q,{oninput:()=>{q=search.value;fill()}});
   fill();
+  if(boss)app.append(feedbackCard());
   app.append(btn("+ إنشاء فاتورة",()=>go({s:"new",rows:[{},{},{}]}),"main"),card(el("h3",{textContent:"دفتر ديون الزبائن"}),el("span",{className:"price",textContent:"مجموع الديون: "+money(invoices.reduce((a,i)=>a+rest(i),0))}),search,list,
     !customers.length&&el("p",{className:"muted",textContent:boss?"أضف أول زبون من الأسفل.":"لا يوجد زبائن."})),...(boss?[card(form),staffCard(),backupCard()]:[]));
 }
@@ -1022,7 +1139,7 @@ let timer=null;
 function listen(){
   const fail=()=>{dbErr="تعذر تحميل الدفتر. أعد فتح الصفحة.";if(tab==="office")render()};
   const on=(name,set)=>unsubs.push(db.collection(name).onSnapshot(s=>{set(s.docs.map(d=>({...d.data(),id:d.id})));if(tab==="office"&&view.s!=="new"&&!["cn","cp","cs","pay","dir","sn","sp","spw"].includes(document.activeElement?.id))render()},fail));
-  on("customers",v=>customers=v);on("invoices",v=>invoices=v);if(boss){on("bmeta",v=>{metas=v;metas.ready=true});on("staff",v=>staffList=v)}
+  on("customers",v=>customers=v);on("invoices",v=>invoices=v);if(boss){on("bmeta",v=>{metas=v;metas.ready=true});on("staff",v=>staffList=v);on("feedback",v=>feedback=v)}
   timer??=setInterval(autoBackup,60000);
 }
 render();
@@ -1032,7 +1149,7 @@ if(LOCAL.fs){
     if(!s.metadata||!s.metadata.fromCache||s.docs.length)siteReady=true;
     const d=Object.fromEntries(s.docs.map(x=>[x.id,x.data()]));
     if(!d.meta)return;
-    try{let t="";for(let k=0;k<d.meta.n;k++)t+=d["p"+k].part;data=JSON.parse(t);if(!edit&&(tab!=="office"&&tab!=="account"))render()}catch(e){}
+    try{let t="";for(let k=0;k<d.meta.n;k++)t+=d["p"+k].part;data=JSON.parse(t);if(!s.metadata?.fromCache)checkNews();if(!edit&&(tab!=="office"&&tab!=="account"))render()}catch(e){}
   },()=>{});
   LOCAL.auth.onAuthStateChanged(signedIn);
 }
@@ -1041,7 +1158,7 @@ if(LOCAL.fs){
 
 <script>
 (()=>{
-const NOTES=["مربع بحث في المنتجات والخدمات والتقديمات","إصلاح كتابة الرمز الذي بيه حروف إنكليزية ورموز","مسافة بين شعار المكتب واسمه"];
+const NOTES=["إعدادات البرنامج بقسم حسابي: نهاري وليلي، تغيير كلمة المرور، حول البرنامج","الزبون يكدر يرسل ملاحظاته لصاحب المكتب","تنبيه بكل منتج أو خدمة أو تقديم جديد","حركة عند التنقل بالسحب"];
 const URL_="https://moustafaaldoncr7-rgb.github.io/albasmalah-web/index.html";
 const APK="https://github.com/moustafaaldoncr7-rgb/albasmalah-web/releases/latest/download/";
 const app_=!!(window.Capacitor?.isNativePlatform?.()||window.DESKTOP);
