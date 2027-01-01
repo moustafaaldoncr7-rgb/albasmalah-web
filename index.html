@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION=11;
+window.APP_VERSION=12;
 window.SHELL=window.SHELL||2;
 (()=>{try{
   if(!(window.Capacitor?.isNativePlatform?.()||window.DESKTOP)||window.BOOTED)return;
@@ -731,7 +731,7 @@ function searchList(){
 function render(){
   const typing=document.activeElement?.id;
   if(["find","fbtext","pwold","pwnew","pwnew2"].includes(typing))queueMicrotask(()=>{const f=document.getElementById(typing);if(f){f.focus();try{f.setSelectionRange(f.value.length,f.value.length)}catch(e){}}});
-  const tabs=[["products","المنتجات"],["services","الخدمات"],["news","التقديمات"],["scan","الأدوات"],["contact","تواصل"]];
+  const tabs=[["products","المنتجات"],["services","الخدمات"],["news","التقديمات"],["scan","الأدوات"]];
   tabs.push(["account","الإعدادات"]); if(admin) tabs.push(["office","الإدارة"]);
   app.replaceChildren(
     el("header",{style:"display:flex;align-items:center;justify-content:space-between;gap:24px"},el("div",{},el("h1",{textContent:"مكتب البسملة"}),el("div",{className:"muted",textContent:"لخدمات الطباعة والاستنساخ"})),el("img",{src:LOGO,alt:"Albasmalah",width:64,height:64,style:"border-radius:13px;background:#fff;flex:none"})),
@@ -745,14 +745,6 @@ function render(){
   if(tab==="scan"){if(admin||me)app.append(window.SCANNER.root,window.SHRINK.root,window.READER.root);else app.append(locked());return}
   if(tab==="office"&&admin){office();return}
   if(tab==="account"){account();return}
-  if(tab==="contact"){
-    app.append(addressCard(),el("div",{className:"card"},el("h3",{textContent:"راسلنا"}),
-      el("p",{},"واتساب: ",el("span",{className:"ltr",textContent:"+"+WA})),
-      link("فتح واتساب",wa("السلام عليكم"),true),
-      el("p",{},"تليجرام: ",el("span",{className:"ltr",textContent:"@"+TG})),
-      link("فتح تليجرام","https://t.me/"+TG)));
-    return;
-  }
   if(tab==="products"&&!LOCAL.native&&!window.DESKTOP) app.append(downloadCard());
   if(admin) app.append(edit?formCard():btn("+ إضافة "+NAMES[tab][0],()=>{edit={};img="";msg="";render()},"main"));
   if(data[tab].length) searchList();
@@ -844,10 +836,14 @@ function settingsCards(){
   if(window.Notification&&!admin){const p=Notification.permission;
     out.push(card(el("h3",{textContent:"الإشعارات"}),el("p",{className:"muted",textContent:p==="granted"?"إشعارات الجهاز مفعّلة، وتوصل والبرنامج مفتوح.":p==="denied"?"الإشعارات ممنوعة من إعدادات الجهاز.":"تنبيه على الجهاز عند النشر الجديد والبرنامج مفتوح."}),
       p==="default"&&btn("تفعيل الإشعارات",async()=>{await Notification.requestPermission();render()},"main")));}
+  out.push(addressCard(),card(el("h3",{textContent:"راسلنا"}),
+    el("p",{},"واتساب: ",el("span",{className:"ltr",textContent:"+"+WA})),
+    link("فتح واتساب",wa("السلام عليكم"),true),
+    el("p",{},"تليجرام: ",el("span",{className:"ltr",textContent:"@"+TG})),
+    link("فتح تليجرام","https://t.me/"+TG)));
   out.push(card(el("h3",{textContent:"حول البرنامج"}),
     el("p",{textContent:"برنامج مكتب البسملة لخدمات الطباعة والاستنساخ: منتجات وخدمات المكتب، أخبار التقديمات، أدوات السكنر وقراءة الملفات، ومتابعة حسابك."}),
-    el("p",{},"الإصدار: "+APP_VERSION),el("p",{},"العنوان: "+data.info.address),
-    el("p",{},"للتواصل: ",el("span",{className:"ltr",textContent:"+"+WA}))));
+    el("p",{},"الإصدار: "+APP_VERSION)));
   return out;
 }
 /* ملاحظات الزبون: تنكتب من حساب الزبون، ويقراها المدير فقط */
@@ -1156,7 +1152,7 @@ if(LOCAL.fs){
 
 <script>
 (()=>{
-const NOTES=["قائمة «حسابي» صار اسمها «الإعدادات»: تسجيل الدخول، الوضع النهاري والليلي، ثم الملاحظات","الزبون يكدر يرسل ملاحظاته لصاحب المكتب","تنبيه بكل منتج أو خدمة أو تقديم جديد","حركة عند التنقل بالسحب"];
+const NOTES=["معلومات التواصل والعنوان صارت داخل قائمة «الإعدادات»","الإعدادات: تسجيل الدخول، الوضع النهاري والليلي، والملاحظات","تنبيه بكل منتج أو خدمة أو تقديم جديد","حركة عند التنقل بالسحب"];
 const URL_="https://moustafaaldoncr7-rgb.github.io/albasmalah-web/index.html";
 const APK="https://github.com/moustafaaldoncr7-rgb/albasmalah-web/releases/latest/download/";
 const app_=!!(window.Capacitor?.isNativePlatform?.()||window.DESKTOP);
