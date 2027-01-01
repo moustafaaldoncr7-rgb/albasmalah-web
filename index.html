@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION=7;
+window.APP_VERSION=8;
 window.SHELL=window.SHELL||2;
 (()=>{try{
   if(!(window.Capacitor?.isNativePlatform?.()||window.DESKTOP)||window.BOOTED)return;
@@ -700,7 +700,7 @@ function render(){
   const tabs=[["products","المنتجات"],["services","الخدمات"],["news","التقديمات"],["scan","الأدوات"],["contact","تواصل"]];
   tabs.push(["account","حسابي"]); if(admin) tabs.push(["office","الإدارة"]);
   app.replaceChildren(
-    el("header",{style:"display:flex;align-items:center;gap:12px"},el("div",{},el("h1",{textContent:"مكتب البسملة"}),el("div",{className:"muted",textContent:"لخدمات الطباعة والاستنساخ"})),el("img",{src:LOGO,alt:"Albasmalah",width:64,height:64,style:"border-radius:13px;background:#fff;flex:none"})),
+    el("header",{style:"display:flex;align-items:center;justify-content:space-between;gap:24px"},el("div",{},el("h1",{textContent:"مكتب البسملة"}),el("div",{className:"muted",textContent:"لخدمات الطباعة والاستنساخ"})),el("img",{src:LOGO,alt:"Albasmalah",width:64,height:64,style:"border-radius:13px;background:#fff;flex:none"})),
     el("div",{className:"strip"}),
     el("nav",{ariaLabel:"القوائم"},...tabs.map(([k,n])=>{const x=btn("",()=>{tab=k;view={s:"list"};edit=null;armed=null;img="";msg="";render();scrollTo(0,0)},tab===k?"on":"");x.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+ICONS[k]+'"/></svg>';x.append(el("span",{textContent:n}));x.dataset.tab=k;return x})),
     msg&&el("div",{className:"muted",role:"status",textContent:msg}));
@@ -1023,7 +1023,7 @@ if(LOCAL.fs){
 
 <script>
 (()=>{
-const NOTES=["اسم المكتب والشعار ما يتداخلان مع شريط الساعة","أزرار أصغر وبقياس منتظم"];
+const NOTES=["مسافة بين شعار المكتب واسمه"];
 const URL_="https://moustafaaldoncr7-rgb.github.io/albasmalah-web/index.html";
 const APK="https://github.com/moustafaaldoncr7-rgb/albasmalah-web/releases/latest/download/";
 const app_=!!(window.Capacitor?.isNativePlatform?.()||window.DESKTOP);
